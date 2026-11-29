@@ -1,0 +1,60 @@
+@startuml ProtocolClasses
+title Структура протокола: конверты и framing
+skinparam classAttributeIconSize 0
+
+class RequestEnvelope {
+  +Guid RequestId
+  +string Command
+  +string? Token
+  +JsonElement? Payload
+}
+
+class ResponseEnvelope {
+  +Guid RequestId
+  +bool Success
+  +string? ErrorCode
+  +string? Message
+  +JsonElement? Payload
+  +{static} Ok(id, payload) : ResponseEnvelope
+  +{static} Fail(id, code, message) : ResponseEnvelope
+}
+
+class FrameProtocol <<static>> {
+  +{static} MaxFrameBytes : int = 4MB
+  +{static} WriteAsync(Stream, object, CancellationToken)
+  +{static} ReadAsync<T>(Stream, CancellationToken) : T
+}
+
+class JsonDefaults <<static>> {
+  +{static} Options : JsonSerializerOptions
+}
+
+class CommandNames <<static>> {
+  +Ping : string
+  +Login : string
+  +Logout : string
+  +GetCurrentUser : string
+  +GetCurrencies : string
+  +GetRates : string
+  +UpdateRate : string
+  +GetClients : string
+  +CreateClient : string
+  +CreateOperation : string
+  +GetOperations : string
+  +GetReport : string
+  +GetRoles : string
+  +GetUsers : string
+  +CreateUser : string
+  +SetUserActive : string
+}
+
+class PasswordHasher <<static>> {
+  +{static} Create(password) : (hash, salt)
+  +{static} Verify(password, hash, salt) : bool
+}
+
+FrameProtocol ..> JsonDefaults
+ResponseEnvelope ..> JsonDefaults
+RequestEnvelope ..> JsonDefaults
+
+@enduml

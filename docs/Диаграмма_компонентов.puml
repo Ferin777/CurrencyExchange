@@ -1,0 +1,110 @@
+@startuml ComponentDiagram
+title Диаграмма компонентов системы управления ВОО
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam defaultFontName "Calibri"
+skinparam defaultFontSize 11
+
+package "Клиент (WinForms)" as Client {
+  [LoginForm] as LF
+  [MainForm] as MF
+  [RatesTab] as RT
+  [ClientsTab] as CT
+  [OperationsTab] as OT
+  [ReportsTab] as RPT
+  [UsersTab] as UT
+  [Диалоги\nUpdateRate/CreateClient/\nCreateOperation/CreateUser] as DLG
+  [ApiClient] as API
+}
+
+package "Общий модуль (Shared)" as Shared {
+  [DTO / Requests /\nResponses] as DTO
+  [CommandNames] as CN
+  [FrameProtocol\n(4-байтовый префикс)] as FP
+  [JsonDefaults] as JD
+  [PasswordHasher\n(PBKDF2)] as PH
+  [Enums] as EN
+}
+
+package "Сервер (Console)" as Server {
+  [TcpServer] as TS
+  [ClientSession] as CS
+  [SessionManager] as SM
+  [CommandDispatcher] as CD
+  [AuthService] as AS
+  [RateService] as RS
+  [ClientService] as CLS
+  [OperationService] as OS
+  [UserService] as US
+  [ReportService] as RPS
+}
+
+package "Слой данных (Data)" as Data {
+  [AppDbContext] as DBCTX
+  [Сущности] as ENT
+  [DbSeeder] as SEED
+}
+
+database "SQL Server\nCurrencyExchangeDb" as DB
+
+LF ..> API
+MF --> RT
+MF --> CT
+MF --> OT
+MF --> RPT
+MF --> UT
+RT ..> DLG
+CT ..> DLG
+OT ..> DLG
+UT ..> DLG
+
+RT --> API
+CT --> API
+OT --> API
+RPT --> API
+UT --> API
+
+API --> FP
+API --> DTO
+API --> CN
+
+FP <.. TS : использует
+TS --> CS
+CS --> SM
+CS --> CD
+
+CD --> AS
+CD --> RS
+CD --> CLS
+CD --> OS
+CD --> US
+CD --> RPS
+CD ..> CN
+
+AS ..> PH
+AS --> SM
+AS --> DBCTX
+RS --> DBCTX
+CLS --> DBCTX
+OS --> DBCTX
+US --> DBCTX
+RPS --> DBCTX
+
+DBCTX --> ENT
+DBCTX --> DB
+SEED --> DBCTX
+
+note right of API
+  Поле _token
+  + SemaphoreSlim
+  для сериализации
+  запросов
+end note
+
+note bottom of SM
+  In-memory
+  ConcurrentDictionary
+  TTL 8 часов
+end note
+
+@enduml

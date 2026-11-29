@@ -1,0 +1,41 @@
+@startuml SequenceLogin
+title Последовательность: вход в систему
+actor Пользователь as U
+participant "LoginForm" as LF
+participant "ApiClient" as API
+participant "TcpServer" as TS
+participant "CommandDispatcher" as CD
+participant "AuthService" as AS
+participant "SessionManager" as SM
+database "SQL Server" as DB
+
+U -> LF : ввод логина/пароля
+LF -> API : ConnectAsync(host, port)
+API -> TS : TCP handshake
+TS --> API : OK
+
+LF -> API : SendAsync("Login", LoginRequest)
+API -> TS : RequestEnvelope{command:"Login", payload}
+TS -> CD : DispatchAsync(request)
+CD -> AS : LoginAsync(request)
+AS -> DB : SELECT Users WHERE Login
+DB --> AS : User + Role
+AS -> AS : Verify(PBKDF2)
+alt пароль верный и IsActive=true
+  AS -> SM : Create(userDto)
+  SM --> AS : Session(token, TTL 8h)
+  AS --> CD : LoginResponse{session}
+  CD --> TS : ResponseEnvelope{success:true}
+  TS --> API : JSON по TCP
+  API --> LF : LoginResponse
+  LF -> LF : SaveToken, Session
+  LF --> U : DialogResult.OK
+else пароль неверный / пользователь неактивен
+  AS --> CD : throw DomainException("AUTH_INVALID")
+  CD --> TS : ResponseEnvelope{success:false, errorCode:"AUTH_INVALID"}
+  TS --> API : JSON по TCP
+  API --> LF : throw ApiException
+  LF --> U : сообщение об ошибке
+end
+
+@enduml

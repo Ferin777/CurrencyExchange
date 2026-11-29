@@ -1,0 +1,30 @@
+@startuml Deployment
+title Диаграмма развёртывания
+skinparam defaultFontName "Calibri"
+
+node "Рабочая станция\nWindows 10/11" as WS {
+  artifact "CurrencyExchange.Client.exe\n.NET 8 Desktop Runtime" as Client
+}
+
+node "Сервер приложений\nWindows Server / Windows 10+" as SApp {
+  artifact "CurrencyExchange.Server.exe\n.NET 8 Runtime\n+ appsettings.json" as Server
+}
+
+node "Сервер БД\nWindows" as SDb {
+  database "SQL Server Express\nCurrencyExchangeDb" as DB
+}
+
+Client -right-> Server : TCP :5555\nJSON + length-prefix
+Server -right-> DB : TDS :1433\nMicrosoft.Data.SqlClient
+
+note bottom of Client
+  Не содержит строки подключения
+  к БД и не имеет клиента СУБД
+end note
+
+note bottom of Server
+  Единственная точка доступа
+  к данным
+end note
+
+@enduml

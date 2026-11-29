@@ -1,0 +1,84 @@
+@startuml ERDiagram
+title Логическая модель БД
+hide circle
+skinparam linetype ortho
+skinparam defaultFontName "Calibri"
+skinparam defaultFontSize 11
+
+entity "Roles" as Roles {
+  * Id : int <<PK>>
+  --
+  * Name : nvarchar(50) <<UQ>>
+  Description : nvarchar(200)
+}
+
+entity "Users" as Users {
+  * Id : int <<PK>>
+  --
+  * Login : nvarchar(50) <<UQ>>
+  * PasswordHash : nvarchar(256)
+  * PasswordSalt : nvarchar(256)
+  * FullName : nvarchar(150)
+  * RoleId : int <<FK>>
+  * IsActive : bit
+  * CreatedAt : datetime2
+}
+
+entity "Currencies" as Currencies {
+  * Id : int <<PK>>
+  --
+  * Code : nvarchar(3) <<UQ>>
+  * Name : nvarchar(100)
+  Symbol : nvarchar(8)
+  * IsActive : bit
+}
+
+entity "ExchangeRates" as ExchangeRates {
+  * Id : int <<PK>>
+  --
+  * CurrencyId : int <<FK, UQ>>
+  * BuyRate : decimal(18,4)
+  * SellRate : decimal(18,4)
+  * UpdatedAt : datetime2
+  UpdatedByUserId : int <<FK>>
+}
+
+entity "Clients" as Clients {
+  * Id : int <<PK>>
+  --
+  * FullName : nvarchar(200) <<IDX>>
+  Passport : nvarchar(30)
+  Phone : nvarchar(30)
+  Email : nvarchar(100)
+  * CreatedAt : datetime2
+}
+
+entity "Operations" as Operations {
+  * Id : int <<PK>>
+  --
+  ClientId : int <<FK>>
+  * CurrencyId : int <<FK>>
+  * Type : int
+  * Amount : decimal(18,4)
+  * Rate : decimal(18,4)
+  * AmountByn : decimal(18,4)
+  * UserId : int <<FK>>
+  * CreatedAt : datetime2 <<IDX>>
+  Comment : nvarchar(500)
+}
+
+Roles ||--o{ Users : "1:N (Restrict)"
+Users ||--o{ ExchangeRates : "UpdatedByUserId (SetNull)"
+Currencies ||--|| ExchangeRates : "1:1 (Cascade)"
+Clients |o--o{ Operations : "ClientId (SetNull)"
+Currencies ||--o{ Operations : "1:N (Restrict)"
+Users ||--o{ Operations : "1:N (Restrict)"
+
+note right of Operations
+  Rate и AmountByn — снимок
+  на момент операции,
+  денормализация ради
+  истории
+end note
+
+@enduml

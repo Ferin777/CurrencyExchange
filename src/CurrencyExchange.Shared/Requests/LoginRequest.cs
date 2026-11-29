@@ -1,0 +1,3 @@
+namespace CurrencyExchange.Shared.Requests;
+
+public sealed record LoginRequest(string Login, string Password);

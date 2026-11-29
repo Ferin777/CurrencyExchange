@@ -1,0 +1,29 @@
+# Скомпилированные файлы
+bin/
+obj/
+
+# Временные файлы
+*.user
+*.suo
+*.cache
+*.dll
+*.pdb
+*.exe
+
+# Visual Studio
+.vs/
+*.sln.docstates
+
+# NuGet
+packages/
+*.nupkg
+
+# Результаты тестов
+TestResults/
+
+# Логи
+*.log
+
+# OS файлы
+Thumbs.db
+.DS_Store

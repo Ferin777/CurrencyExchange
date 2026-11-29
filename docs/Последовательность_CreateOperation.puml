@@ -1,0 +1,42 @@
+@startuml SequenceOp
+title Последовательность: создание валютно-обменной операции
+actor Оператор as U
+participant "CreateOperationForm" as F
+participant "ApiClient" as API
+participant "TcpServer" as TS
+participant "ClientSession" as CS
+participant "SessionManager" as SM
+participant "OperationService" as OS
+database "SQL Server" as DB
+
+U -> F : выбор валюты, типа, ввод суммы
+F -> F : UpdatePreview() — расчёт по курсу
+F --> U : отображение курса и суммы BYN
+U -> F : нажатие «Выполнить»
+
+F -> API : SendAsync("CreateOperation", request)
+API -> TS : RequestEnvelope{token, command, payload}
+TS -> CS : HandleAsync(request)
+CS -> SM : Get(token)
+alt сессия валидна
+  SM --> CS : Session(userDto)
+  CS -> OS : CreateAsync(request, userDto)
+  OS -> DB : SELECT ExchangeRates (валюта)
+  DB --> OS : rate
+  OS -> OS : appliedRate = type==Buy ? BuyRate : SellRate
+  OS -> OS : amountByn = round(amount * appliedRate, 2)
+  OS -> DB : INSERT Operations
+  DB --> OS : Id операции
+  OS --> CS : CreateOperationResponse
+  CS --> TS : ResponseEnvelope{success:true}
+  TS --> API : JSON
+  API --> F : CreateOperationResponse
+  F --> U : DialogResult.OK
+else сессия истекла
+  CS --> TS : ResponseEnvelope{errorCode:"UNAUTHORIZED"}
+  TS --> API : JSON
+  API --> F : throw ApiException
+  F --> U : сообщение об ошибке
+end
+
+@enduml
