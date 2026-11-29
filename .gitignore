@@ -27,3 +27,7 @@ TestResults/
 # OS файлы
 Thumbs.db
 .DS_Store
+
+# Кэш Python
+__pycache__/
+*.pyc
